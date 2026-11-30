@@ -202,6 +202,7 @@ fn crate_versions_match_gap_versions() {
             "gap-closed-wall-deny",
             "packages/gap-closed-wall-deny/Cargo.toml",
         ),
+        ("gapdsl", "packages/gapdsl/Cargo.toml"),
         ("gapc", "packages/gapc/Cargo.toml"),
     ] {
         assert_eq!(cargo_version(manifest), version(key), "{manifest}");
@@ -210,6 +211,7 @@ fn crate_versions_match_gap_versions() {
         gap_schema_profile_v13::VERSION,
         version("gap-schema-profile-v13")
     );
+    assert_eq!(gapdsl::VERSION, version("gapdsl"));
     assert_eq!(gapc::VERSION, version("gapc"));
 }
 
@@ -377,7 +379,12 @@ const SECTION_LABELS: [&str; 4] = [
 ];
 
 /// Packages with their key in gap-versions.toml. Each carries a README of one shape.
-const PACKAGES: [&str; 3] = ["gapc", "gap-schema-profile-v13", "gap-closed-wall-deny"];
+const PACKAGES: [&str; 4] = [
+    "gapc",
+    "gapdsl",
+    "gap-schema-profile-v13",
+    "gap-closed-wall-deny",
+];
 
 /// The parts of a package README after its title, in order.
 const PACKAGE_PARTS: [&str; 7] = [
@@ -606,6 +613,65 @@ fn every_package_carries_a_readme_of_one_shape() {
                 }
                 None => panic!("{rel} has no part {part}"),
             }
+        }
+    }
+}
+
+#[test]
+fn spec_and_grammar_documents_align_with_versions() {
+    let spec = read("docs/GAP-LANGUAGE-SPEC.md");
+    let grammar = read("docs/GAPDSL-GRAMMAR.md");
+    let lang_ver = format!("v{}", version("language_spec"));
+    let schema_ver = format!("v{}", version("live_schema"));
+    let aep_ver = format!("AEP {}", version("aep"));
+    assert!(
+        spec.contains(&lang_ver),
+        "GAP-LANGUAGE-SPEC.md must name {lang_ver}"
+    );
+    assert!(
+        spec.contains(&schema_ver),
+        "GAP-LANGUAGE-SPEC.md must name {schema_ver}"
+    );
+    assert!(
+        spec.contains(&aep_ver),
+        "GAP-LANGUAGE-SPEC.md must name {aep_ver}"
+    );
+    assert!(
+        spec.contains("RFC 2119"),
+        "GAP-LANGUAGE-SPEC.md must use RFC 2119"
+    );
+    assert!(
+        grammar.contains(&lang_ver),
+        "GAPDSL-GRAMMAR.md must name {lang_ver}"
+    );
+    assert!(
+        grammar.contains(&schema_ver),
+        "GAPDSL-GRAMMAR.md must name {schema_ver}"
+    );
+    assert!(
+        grammar.contains("```ebnf"),
+        "GAPDSL-GRAMMAR.md must publish an EBNF grammar"
+    );
+}
+
+#[test]
+fn adoption_ladder_names_only_shipped_layers() {
+    let readme = read("README.md");
+    let lines = prose_lines(&readme);
+    let start = lines
+        .iter()
+        .position(|(_, l)| l == "## 07 / Six-Rung Ladder")
+        .expect("README must contain section 07");
+    let end = lines[start + 1..]
+        .iter()
+        .position(|(_, l)| l.starts_with("## "))
+        .map_or(lines.len(), |i| start + 1 + i);
+    for (num, line) in &lines[start..end] {
+        if line.starts_with("| 1 |") {
+            assert!(
+                !line.contains("Layer 1"),
+                "README line {num}: rung 1 must not rely on unshipped Layer 1"
+            );
         }
     }
 }

@@ -6,6 +6,8 @@ This folder contains the documents of the GAP tree. The root README describes th
 
 | Document | Subject |
 | --- | --- |
+| [GAP-LANGUAGE-SPEC.md](GAP-LANGUAGE-SPEC.md) | Normative GAP language specification v1.1 (RFC 2119) with requirement-to-test traceability |
+| [GAPDSL-GRAMMAR.md](GAPDSL-GRAMMAR.md) | Normative `gapdsl` EBNF grammar, static typing rules and deterministic evaluation semantics |
 | [FILE-FORMAT.md](FILE-FORMAT.md) | The rules of a GAP file: extension, encoding, syntax, documents and host data |
 | [LIVE-EVALUATION.md](LIVE-EVALUATION.md) | How a Base Node of AEP judges an action against GAP instructions, with the kernel pulse, the derived ledger and the trust bundle |
 | [GAP-AND-AEP.md](GAP-AND-AEP.md) | Where the GAP tree and the AEP tree meet, with the default sandbox profile for a coding agent |

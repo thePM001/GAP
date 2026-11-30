@@ -170,7 +170,45 @@ pub fn load_time_wall_problems(doc: &Value) -> Vec<String> {
     if guard.closed {
         out.push(format!("wall {} closed: {}", guard.id, guard.reason));
     }
+    out.extend(gapdsl_expression_problems(doc));
     out
+}
+
+/// Validate structured `gapdsl` expressions in `pattern.guard` and `pattern.invariants`.
+/// A `ConstraintExpression` whose `lang` is absent or `"gapdsl"` must parse under `gapdsl::parse`.
+pub fn gapdsl_expression_problems(doc: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    let Some(pattern) = doc.get("pattern").and_then(Value::as_object) else {
+        return out;
+    };
+    if let Some(guard) = pattern.get("guard").and_then(Value::as_object) {
+        check_constraint_gapdsl("pattern.guard", guard, &mut out);
+    }
+    if let Some(invariants) = pattern.get("invariants").and_then(Value::as_array) {
+        for (i, item) in invariants.iter().enumerate() {
+            if let Some(obj) = item.as_object() {
+                check_constraint_gapdsl(&format!("pattern.invariants[{i}]"), obj, &mut out);
+            }
+        }
+    }
+    out
+}
+
+fn check_constraint_gapdsl(
+    path: &str,
+    obj: &serde_json::Map<String, Value>,
+    out: &mut Vec<String>,
+) {
+    let lang = obj.get("lang").and_then(Value::as_str).unwrap_or("gapdsl");
+    if lang != "gapdsl" {
+        return;
+    }
+    let Some(expr) = obj.get("expr").and_then(Value::as_str) else {
+        return;
+    };
+    if let Err(err) = gapdsl::parse(expr) {
+        out.push(format!("gapdsl {path}: {err}"));
+    }
 }
 
 /// Compile a .gap source to its JSON-encoded GAP instructions. Fails when the check fails.
@@ -365,5 +403,40 @@ mod tests {
         let docs = read_documents("a: &x 1\nb: *x\n").unwrap_or_default();
         assert_eq!(docs.len(), 1);
         assert_eq!(docs[0].value["b"], Value::from(1));
+    }
+
+    #[test]
+    fn valid_gapdsl_guard_and_invariants_pass_check() {
+        let src = YAML_OK.replace(
+            "  guard: \"true\"\n",
+            "  guard:\n    expr: \"wrap == \\\"finance\\\" && domain in allowed_domains\"\n    lang: gapdsl\n  invariants:\n    - expr: \"no_pii_detected\"\n      lang: gapdsl\n      severity: hard\n    - expr: \"no-smtp-mail-transport-libraries\"\n      severity: hard\n",
+        );
+        let r = checker().check_source(&src);
+        assert_eq!(r.problems, Vec::new());
+    }
+
+    #[test]
+    fn invalid_gapdsl_guard_or_invariant_fails_check() {
+        let bad_guard = YAML_OK.replace(
+            "  guard: \"true\"\n",
+            "  guard:\n    expr: \"wrap = finance\"\n    lang: gapdsl\n",
+        );
+        let r = checker().check_source(&bad_guard);
+        assert!(!r.ok());
+        assert!(r
+            .problems
+            .iter()
+            .any(|p| p.message.contains("gapdsl pattern.guard:")));
+
+        let bad_inv = YAML_OK.replace(
+            "  guard: \"true\"\n",
+            "  guard: \"true\"\n  invariants:\n    - expr: \"(a == b\"\n      lang: gapdsl\n",
+        );
+        let r2 = checker().check_source(&bad_inv);
+        assert!(!r2.ok());
+        assert!(r2
+            .problems
+            .iter()
+            .any(|p| p.message.contains("gapdsl pattern.invariants[0]:")));
     }
 }

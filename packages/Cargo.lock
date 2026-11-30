@@ -211,12 +211,17 @@ dependencies = [
 
 [[package]]
 name = "gapc"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gap-schema-profile-v13",
+ "gapdsl",
  "jsonschema",
  "serde_json",
 ]
+
+[[package]]
+name = "gapdsl"
+version = "0.1.0"
 
 [[package]]
 name = "generic-array"

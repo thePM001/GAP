@@ -27,7 +27,7 @@ flowchart LR
   M --> W[Walls a runtime judges at Admit]
 ```
 
-This repository contains the language: the meta schemas, the compiler `gapc` and two packages that judge an instruction. The runtime that applies instructions to live actions is the Agent Element Protocol, which the section GAP and AEP describes.
+This repository contains the language: the normative specification ([docs/GAP-LANGUAGE-SPEC.md](docs/GAP-LANGUAGE-SPEC.md)), the `gapdsl` EBNF grammar ([docs/GAPDSL-GRAMMAR.md](docs/GAPDSL-GRAMMAR.md)), the meta schemas, the compiler `gapc`, the `gapdsl` expression crate and two packages that judge an instruction. The runtime that applies instructions to live actions is the Agent Element Protocol, which the section GAP and AEP describes.
 
 ## Anatomy of an instruction
 
@@ -267,11 +267,11 @@ flowchart LR
 
 Authoring a `.gap` file is itself an instruction write, so the file reaches a runtime through the same Layer 3 as every other action. In live evaluation the proposal is sealed in a capsule, the clock is frozen at seal and the node waits 1000 ms before it runs every check together as collect-all Admit. If two walls fail both are listed. A close names the closed walls, their reasons and a prescribed repair. A retry must seal a new capsule, because the same sealed bytes are a replay. [docs/LIVE-EVALUATION.md](docs/LIVE-EVALUATION.md) describes that path with the kernel pulse, the derived ledger of fifteen rows and the trust bundle. [docs/GAP-AND-CONSTRAINED-DECODING.md](docs/GAP-AND-CONSTRAINED-DECODING.md) compares Layer 1 with tools for constrained decoding.
 
-**What ships:** Layer 2 in full as `gapc`. Of Layer 3 the tree ships the walls that read an instruction and the walls that read a sealed capsule, each as a package with a binary. A decoder for Layer 1 is planned and the tree does not carry one. The clock freeze, the wait and Apply run in AEP.
+**What ships:** Layer 2 in full as `gapc` and `gapdsl`. Of Layer 3 the tree ships the walls that read an instruction and the walls that read a sealed capsule, each as a package with a binary. A decoder for Layer 1 is unshipped and sits outside the adoption ladder below. The clock freeze, the wait and Apply run in AEP.
 
-**Where it lives:** [`packages/gapc/`](packages/gapc/), [`packages/gap-schema-profile-v13/`](packages/gap-schema-profile-v13/) and [`packages/gap-closed-wall-deny/`](packages/gap-closed-wall-deny/).
+**Where it lives:** [`packages/gapc/`](packages/gapc/), [`packages/gapdsl/`](packages/gapdsl/), [`packages/gap-schema-profile-v13/`](packages/gap-schema-profile-v13/) and [`packages/gap-closed-wall-deny/`](packages/gap-closed-wall-deny/).
 
-**Run and test:** `cargo test --locked --workspace` from the folder `packages` runs the tests of the three packages.
+**Run and test:** `cargo test --locked --workspace` from the folder `packages` runs the tests of the four packages.
 
 ## 04 / Instructions Generate Instructions
 
@@ -432,14 +432,14 @@ flowchart LR
 
 | Rung | Name | What it adds | In this tree |
 | --- | --- | --- | --- |
-| 1 | Structured Generation | Output that follows a declared type, with optional Layer 1 authoring | The flag and the types. A decoder is planned |
-| 2 | Types and Constraints | Typed input and output with validators and constraint expressions | The fields and the check of their shape |
+| 1 | Structured Output | Output that follows a declared type validated at Layer 2 by `gapc check` | The schema flag, inline `types` and Layer 2 schema validation in `gapc` |
+| 2 | Types and Constraints | Typed input and output with validators and `gapdsl` constraint expressions | The fields, `gapdsl` EBNF grammar, parser, type checker, evaluator and load-time check in `gapc` |
 | 3 | Covenants and Scanners | Rules of behaviour and content scanning | The fields. The engines run in AEP |
 | 4 | Composition | Sequence, conditional, loop and parallel orchestration | The six types and the check of their required fields |
 | 5 | Self-Generation | Specialisation from observed quality | The fields. A runtime is planned |
-| 6 | Full Governance | Agent permission, the sha256-structure trust bundle and collect-all Admit then Apply | The walls of the two packages. The Base Node runs in AEP |
+| 6 | Full Governance | Agent permission, the sha256-structure trust bundle and collect-all Admit then Apply | Layer 3 walls of the two profile packages. The Base Node runs in AEP |
 
-**What ships:** Every rung is expressible in the live meta schema today. The column In this tree states for each rung what this repository executes.
+**What ships:** Every rung is expressible in the live meta schema today and relies only on shipped layers (Layer 2 `gapc` plus `gapdsl` and Layer 3 Admit walls). Unshipped Layer 1 constrained decoding is omitted from the ladder until a decoder ships.
 
 **Where it lives:** The whole tree. The ladder is a way to read it and not a folder.
 
@@ -471,11 +471,12 @@ A kernel loads policies as JSON-encoded GAP. The form below is legal GAP, becaus
 
 ## Packages and toolchain
 
-The three packages form one cargo workspace under `packages/`. None of them is published to crates.io.
+The four packages form one cargo workspace under `packages/`. None of them is published to crates.io.
 
 | Package | Binary | What it is |
 | --- | --- | --- |
 | [`packages/gapc/`](packages/gapc/README.md) | `gapc` | The GAP compiler with the commands check, compile, schema and version |
+| [`packages/gapdsl/`](packages/gapdsl/README.md) | library | The `gapdsl` expression language parser, static type checker and deterministic evaluator |
 | [`packages/gap-schema-profile-v13/`](packages/gap-schema-profile-v13/README.md) | `gap-schema-profile-v13` | The live Admit profile: the reader of GAP source and the walls that read an instruction |
 | [`packages/gap-closed-wall-deny/`](packages/gap-closed-wall-deny/README.md) | `gap-closed-wall-deny` | The closed wall Deny: the walls that read a sealed capsule, the digest and the retry |
 
@@ -491,7 +492,7 @@ The workflow of the repository runs four jobs on each push and each pull request
 | `LICENSE` | The Apache-2.0 licence text |
 | `schemas/` | The meta schemas: `schemas/gap-meta-schema-v1.1.json`, `schemas/gap-meta-schema-v1.2.json` and `schemas/gap-meta-schema-v1.3.json` |
 | `GAP meta schema v1.json`, `GAP meta schema v1.2.json` and `GAP meta schema v1.3.json` | Byte copies of the three schemas under their old names, kept for one release |
-| `packages/` | The cargo workspace with the three packages |
+| `packages/` | The cargo workspace with the four packages |
 | `docs/` | The documents of the tree, indexed in `docs/README.md` |
 | `.github/workflows/ci.yml` | The workflow with the four jobs |
 
@@ -504,6 +505,8 @@ GAP carries four kinds of version number: the language specification, the meta s
 | Document | Subject |
 | --- | --- |
 | [docs/README.md](docs/README.md) | Index of the documents under docs |
+| [docs/GAP-LANGUAGE-SPEC.md](docs/GAP-LANGUAGE-SPEC.md) | Normative GAP language specification v1.1 (RFC 2119) |
+| [docs/GAPDSL-GRAMMAR.md](docs/GAPDSL-GRAMMAR.md) | Normative `gapdsl` EBNF grammar, typing rules and evaluation semantics |
 | [docs/FILE-FORMAT.md](docs/FILE-FORMAT.md) | The rules of a GAP file |
 | [docs/LIVE-EVALUATION.md](docs/LIVE-EVALUATION.md) | How AEP judges an action against GAP instructions |
 | [docs/GAP-AND-AEP.md](docs/GAP-AND-AEP.md) | Where the GAP tree and the AEP tree meet |

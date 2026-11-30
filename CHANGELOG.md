@@ -2,6 +2,14 @@
 
 This is the public GAP open-source tree. Dated product changes belong here. README teaching and the package folders are not the same set of work and this file does not claim the public tree is fully upgraded.
 
+## 2026-11-30 - Normative GAP spec, gapdsl parser crate and shipped-only adoption ladder
+
+- Published the normative GAP Language Specification v1.1 at `docs/GAP-LANGUAGE-SPEC.md` (RFC 2119 requirements mapped to executable conformance tests) aligned with `gap-versions.toml` and `VERSIONING.md`.
+- Published the normative `gapdsl` EBNF grammar, static typing rules and deterministic evaluation semantics at `docs/GAPDSL-GRAMMAR.md`.
+- Added the pure-std `packages/gapdsl` crate (`0.1.0`) with a bounded lexer/parser, static type checker, deterministic evaluator and conformance suite (`packages/gapdsl/tests/conformance.rs`).
+- Wired `gapdsl::parse` into `gapc` (`0.2.0`) so `gapc check` rejects syntactically invalid `gapdsl` expressions in structured `pattern.guard` and `pattern.invariants` at Layer 2.
+- Removed unshipped Layer 1 constrained decoding from rung 1 of the Six-Rung Ladder in `README.md` so the adoption ladder names only shipped layers, with a repository policy test enforcing alignment.
+
 ## 2026-11-13 - The README files follow the GAP page
 
 The root README is rewritten around the seven sections of the GAP page: Six Native Primitives, Everything as Instruction, Write. Check. Admit., Instructions Generate Instructions, Structural Governance, Mathematically Verified and Six-Rung Ladder. Each section says what it is, what the tree ships, where it lives and how to run or test it.

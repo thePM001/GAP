@@ -11,11 +11,12 @@ GAP carries four kinds of version number. This file states what each one means a
 | aep | 2.9.0 | AEP release this GAP tree is aligned to |
 | gap-schema-profile-v13 | 0.2.1 | Live Admit profile crate |
 | gap-closed-wall-deny | 0.1.0 | Closed wall Deny crate |
-| gapc | 0.1.0 | GAP compiler crate |
+| gapdsl | 0.1.0 | GAP expression language parser, type checker and evaluator crate |
+| gapc | 0.2.0 | GAP compiler crate |
 
 ## Language specification
 
-- The language specification version names the GAP language. It changes when the meaning of a GAP construct changes.
+- The language specification version names the GAP language. Its normative text lives at `docs/GAP-LANGUAGE-SPEC.md` and the normative `gapdsl` grammar lives at `docs/GAPDSL-GRAMMAR.md`. It changes when the meaning of a GAP construct changes.
 - A new language specification version needs a new meta schema version when the legal document shape changes.
 
 ## Meta schemas

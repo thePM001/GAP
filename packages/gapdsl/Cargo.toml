@@ -1,0 +1,13 @@
+[package]
+name = "gapdsl"
+version = "0.1.0"
+edition = "2021"
+description = "GAP expression language (gapdsl) parser, static type checker and deterministic evaluator."
+license = "Apache-2.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[lints.rust]
+unsafe_code = "deny"

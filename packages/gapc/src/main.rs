@@ -24,6 +24,7 @@ fn main() -> ExitCode {
         }
         Some("version") | Some("--version") if args.len() == 1 => {
             println!("gapc {}", gapc::VERSION);
+            println!("gapdsl {}", gapdsl::VERSION);
             println!("gap-schema-profile-v13 {}", gap_schema_profile_v13::VERSION);
             println!("gap meta schema {}", gap_schema_profile_v13::PROFILE);
             ExitCode::SUCCESS

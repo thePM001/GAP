@@ -6,7 +6,7 @@ Constrained decoding restricts the tokens a language model may emit, so that its
 
 GAP has three layers and constrained decoding is the first one. Layer 1 is optional help for authoring: when a decoder is wired, it may constrain the tokens of a model to the declared type. The action flag `structured_generation: true` asks for it.
 
-Constrained decoding is not Admit. A well formed output is still only a proposal. The decision on an action is the collect-all Admit of Layer 3. This tree does not ship a wired Layer 1 engine.
+Constrained decoding is not Admit. A well formed output is still only a proposal. The decision on an action is the collect-all Admit of Layer 3. This tree does not ship a wired Layer 1 engine, so Layer 1 constrained decoding is omitted from the shipped Six-Rung Ladder until a decoder ships.
 
 ## GAP compared with dottxt
 
