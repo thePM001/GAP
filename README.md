@@ -387,11 +387,11 @@ metadata:
     max_cost: 0.50
 ```
 
-Three rules decide the agent permission wall. A declared grant opens the wall for the named agent and action. A declared empty list closes every agent action. A document without the field leaves agent permission to other walls. The presence of `trust_ring`, of a rank or of a trust score on a live document is Deny and closes the wall `gap:leftover_rank_field`, so do not set these fields.
+Three rules decide the agent permission wall. A declared grant opens the wall for the named agent and action. A declared empty list closes every agent action. A document without the field leaves agent permission to other walls. Because `metadata` is closed in the live meta schema, undeclared fields fail `gapc check`.
 
 Writing and security are always-on stems and they evaluate on every action path. Every other instruction binds through its wrap or its prefix.
 
-**What ships:** All governance fields in the live meta schema. The agent permission wall, the leftover rank wall, the wrap bind wall and the guard wall are code in the profile package. The scanners, the covenant evaluation and the budget count run in AEP, so this tree carries their names and not their engines.
+**What ships:** All governance fields in the live meta schema. The agent permission wall, the wrap bind wall and the guard wall are code in the profile package. The scanners, the covenant evaluation and the budget count run in AEP, so this tree carries their names and not their engines.
 
 **Where it lives:** [`packages/gap-schema-profile-v13/`](packages/gap-schema-profile-v13/README.md) for the walls and the block `Metadata` of the live meta schema for the fields.
 

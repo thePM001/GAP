@@ -4,10 +4,7 @@
 // meta schema v1.3 and the load-time live profile walls, and compiles instructions to
 // JSON-encoded GAP.
 
-use gap_schema_profile_v13::{
-    compile_guard_wall, compile_leftover_rank_field_wall, read_gap_documents, AdmitWall,
-    SCHEMA_V13_JSON,
-};
+use gap_schema_profile_v13::{compile_guard_wall, read_gap_documents, AdmitWall, SCHEMA_V13_JSON};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -155,16 +152,11 @@ pub fn address_of(v: &Value) -> String {
     format!("{domain}/{id}")
 }
 
-/// Walls that close on the document alone. A leftover rank field or a structured
-/// pattern.guard without expr closes on every request, so the instruction can never Admit.
+/// Walls that close on the document alone. A structured pattern.guard without expr
+/// closes on every request, so the instruction can never Admit.
 /// The agent permission and wrap walls depend on the request and are judged at Admit.
 pub fn load_time_wall_problems(doc: &Value) -> Vec<String> {
     let mut out = Vec::new();
-    let mut rank = AdmitWall::open("");
-    compile_leftover_rank_field_wall(doc, &mut rank);
-    if rank.closed {
-        out.push(format!("wall {} closed: {}", rank.id, rank.reason));
-    }
     let mut guard = AdmitWall::open("");
     compile_guard_wall(doc, &mut guard);
     if guard.closed {
@@ -293,21 +285,10 @@ mod tests {
     }
 
     #[test]
-    fn trust_ring_fails_schema_and_rank_wall() {
-        let src = YAML_OK.replace("  wrap: finance\n", "  wrap: finance\n  trust_ring: user\n");
-        let r = checker().check_source(&src);
-        assert!(!r.ok());
-        assert!(r.problems.iter().any(|p| p.message.contains("trust_ring")));
-        assert!(r
-            .problems
-            .iter()
-            .any(|p| p.message.contains("wall gap:leftover_rank_field closed")));
-    }
-
-    #[test]
     fn unknown_metadata_field_fails_schema() {
         let src = YAML_OK.replace("  wrap: finance\n", "  wrap: finance\n  framework: x\n");
         let r = checker().check_source(&src);
+        assert!(!r.ok());
         assert!(r.problems.iter().any(|p| p.message.contains("framework")));
     }
 
@@ -390,12 +371,10 @@ mod tests {
         );
         let r = checker().check_source(&src);
         assert_eq!(r.problems, Vec::new());
-        let ring = src.replace("  wrap: finance\n", "  wrap: finance\n  trust_ring: user\n");
-        let r = checker().check_source(&ring);
-        assert!(r
-            .problems
-            .iter()
-            .any(|p| p.message.contains("wall gap:leftover_rank_field closed")));
+        let unknown = src.replace("  wrap: finance\n", "  wrap: finance\n  extra_key: bad\n");
+        let r = checker().check_source(&unknown);
+        assert!(!r.ok());
+        assert!(r.problems.iter().any(|p| p.message.contains("extra_key")));
     }
 
     #[test]

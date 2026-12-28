@@ -1,23 +1,22 @@
-# gap-schema-profile-v13 0.2.1
+# gap-schema-profile-v13 0.3.0
 
 ## What it is
 
-This package is the live Admit profile of the GAP meta schema v1.3. It contains the reader of GAP source, the embedded live meta schema and the four walls that read an instruction. It is the one source of that profile and AEP holds a byte pinned copy of it.
+This package is the live Admit profile of the GAP meta schema v1.3. It contains the reader of GAP source, the embedded live meta schema and the three walls that read an instruction. It is the one source of that profile and AEP holds a byte pinned copy of it.
 
 ## Place in GAP
 
-The package is the instruction side of Layer 3 in section 03 of the root README, Write. Check. Admit. Its walls enforce the governance fields of section 05, Structural Governance. gapc uses its reader and two of its walls for Layer 2.
+The package is the instruction side of Layer 3 in section 03 of the root README, Write. Check. Admit. Its walls enforce the governance fields of section 05, Structural Governance. gapc uses its reader and guard wall for Layer 2.
 
 ## What ships
 
 | Wall id | Closes when |
 | --- | --- |
-| `gap:leftover_rank_field` | The metadata carries `trust_ring`, a rank, a trust score or a trust tier. Presence alone is Deny |
 | `gap:agent_permission` | The request names an agent or an action, the instruction declares `agent_permission` and no grant matches. A declared empty list closes on every agent action |
 | `gap:wrap:bind` | The instruction names a wrap or an action path prefix and neither binds the request |
 | `gap:pattern:guard` | The guard is a structured object without an expression. It also closes when the guard is neither a text nor an object |
 
-- All four walls are judged in one pass and the result lists every closed wall. The answer is allow only when no wall closed.
+- All three walls are judged in one pass and the result lists every closed wall. The answer is allow only when no wall closed.
 - An instruction without `agent_permission` leaves the agent permission wall open, so other walls decide.
 - The field `enabled` is read at load time. An instruction with the value false is still judged.
 - The reader is a full YAML 1.2 reader that also reads JSON. Reals such as `weight: 1.0` read as numbers and a block scalar does not hide the fields below it.

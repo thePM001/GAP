@@ -64,7 +64,7 @@ The trust bundle mode of live AEP 2.9.0 is sha256-structure and collect-all Admi
 - A signed proof is not the default attach of live AEP 2.9.0.
 - The signatures loader denies an ML-DSA claim on a sha256-structure bundle.
 
-The presence of `trust_ring` on a live GAP document is Deny and the closed wall is `gap:leftover_rank_field`. Agent permission is written in `agent_permission` and nowhere else.
+Agent permission is written in `agent_permission` and nowhere else. Undeclared metadata fields fail validation against the closed live meta schema.
 
 ## Replay
 

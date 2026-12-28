@@ -1,8 +1,8 @@
-# gapc 0.2.0
+# gapc 0.3.0
 
 ## What it is
 
-gapc is the GAP compiler. It reads `.gap` sources in YAML 1.2 or JSON with the same reader that live Admit uses, checks every instruction against the live meta schema, the load time walls and the `gapdsl` grammar and writes JSON-encoded GAP. It is the load check of GAP, so an instruction that passes gapc has the shape a runtime accepts.
+gapc is the GAP compiler. It reads `.gap` sources in YAML 1.2 or JSON with the same reader that live Admit uses, checks every instruction against the live meta schema, the load time guard wall and the `gapdsl` grammar and writes JSON-encoded GAP. It is the load check of GAP, so an instruction that passes gapc has the shape a runtime accepts.
 
 ## Place in GAP
 
@@ -11,7 +11,7 @@ gapc is Layer 2 of section 03 in the root README, Write. Check. Admit. It enforc
 ## What ships
 
 - The check of one instruction against the live meta schema v1.3, with every schema error reported by its path.
-- The two load time walls of the profile package. The wall `gap:leftover_rank_field` closes on a leftover rank field and the wall `gap:pattern:guard` closes on a structured guard without an expression. Both close on the document alone, so such an instruction could never pass Admit.
+- The load time guard wall `gap:pattern:guard`, which closes on a structured guard without an expression so such an instruction can never pass Admit.
 - The `gapdsl` syntax check for every structured `pattern.guard` and `pattern.invariants` expression whose `lang` is `gapdsl` or omitted.
 - The read of several instructions from one YAML source. A document without an `address` is skipped and counted.
 - The compile of a source to JSON-encoded GAP. A source that fails the check is not compiled.

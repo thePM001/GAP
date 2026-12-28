@@ -185,7 +185,7 @@ fn historical_schemas_keep_covenants_and_scanners_without_rank() {
         let body = read(rel);
         assert!(body.contains("\"covenants\""), "{rel}");
         assert!(body.contains("\"scanners\""), "{rel}");
-        assert!(!body.contains("\"trust_ring\""), "{rel}");
+        assert!(!body.contains("\"rank\""), "{rel}");
         assert!(!body.contains("subprotocol"), "{rel}");
     }
     assert!(!read("schemas/gap-meta-schema-v1.2.json").contains("sandbox"));

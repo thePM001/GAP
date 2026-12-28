@@ -2,6 +2,12 @@
 
 This is the public GAP open-source tree. Dated product changes belong here. README teaching and the package folders are not the same set of work and this file does not claim the public tree is fully upgraded.
 
+## 2026-11-30 - Profile crate 0.3.0 without template methods or rank wall
+
+- Removed the three generated template modules (`ParseGapSource`, `LiveAdmitGapProfile` and `EnabledIsLoadTime`) from `packages/gap-schema-profile-v13`.
+- Removed the obsolete leftover rank wall and its wall id from `packages/gap-schema-profile-v13` (`0.3.0`) and `packages/gapc` (`0.3.0`). Live authorization uses `agent_permission` and the closed v1.3 meta schema rejects undeclared metadata fields.
+- Synced `schemas/gap-meta-schema-v1.3.json`, `GAP meta schema v1.3.json` and `packages/gap-schema-profile-v13/src/schema_v13.body` so live schema descriptions and docs align with the 0.3.0 profile crate.
+
 ## 2026-11-30 - Normative GAP spec, gapdsl parser crate and shipped-only adoption ladder
 
 - Published the normative GAP Language Specification v1.1 at `docs/GAP-LANGUAGE-SPEC.md` (RFC 2119 requirements mapped to executable conformance tests) aligned with `gap-versions.toml` and `VERSIONING.md`.
