@@ -3,6 +3,7 @@
 resolver = "2"
 members = [
   "gapdsl",
+  "gap-vgraph",
   "gap-schema-profile-v13",
   "gap-closed-wall-deny",
   "gapc",

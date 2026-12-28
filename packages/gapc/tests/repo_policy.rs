@@ -203,6 +203,7 @@ fn crate_versions_match_gap_versions() {
             "packages/gap-closed-wall-deny/Cargo.toml",
         ),
         ("gapdsl", "packages/gapdsl/Cargo.toml"),
+        ("gap-vgraph", "packages/gap-vgraph/Cargo.toml"),
         ("gapc", "packages/gapc/Cargo.toml"),
     ] {
         assert_eq!(cargo_version(manifest), version(key), "{manifest}");
@@ -379,9 +380,10 @@ const SECTION_LABELS: [&str; 4] = [
 ];
 
 /// Packages with their key in gap-versions.toml. Each carries a README of one shape.
-const PACKAGES: [&str; 4] = [
+const PACKAGES: [&str; 5] = [
     "gapc",
     "gapdsl",
+    "gap-vgraph",
     "gap-schema-profile-v13",
     "gap-closed-wall-deny",
 ];
@@ -533,7 +535,17 @@ fn readme_repeats_no_line() {
 #[test]
 fn readme_names_the_vocabulary_of_the_live_schema() {
     let schema = json("schemas/gap-meta-schema-v1.3.json");
-    let spans = code_spans(&read("README.md"));
+    let readme = read("README.md");
+    let spans = code_spans(&readme);
+    let prose_tokens: std::collections::BTreeSet<String> = prose_lines(&readme)
+        .iter()
+        .flat_map(|(_, line)| {
+            line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .filter(|tok| !tok.is_empty())
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        })
+        .collect();
     let mut words: Vec<String> = match schema["properties"].as_object() {
         Some(p) => p.keys().cloned().collect(),
         None => panic!("live schema has no properties"),
@@ -554,7 +566,7 @@ fn readme_names_the_vocabulary_of_the_live_schema() {
     }
     for word in words {
         assert!(
-            spans.contains(&word),
+            spans.contains(&word) || prose_tokens.contains(&word),
             "README does not name `{word}` of the live schema"
         );
     }

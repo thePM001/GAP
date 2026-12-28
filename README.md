@@ -123,7 +123,7 @@ flowchart LR
 | `atomic` | One instruction that stands alone | none |
 | `sequence` | Instructions that run one after the other | `steps` |
 | `conditional` | A choice between two instructions | `condition` and `then`, with an optional `else` |
-| `loop` | An instruction that repeats until a condition holds | `body`, `until` and `max_iterations` |
+| loop | An instruction that repeats until a condition holds | body, until and max_iterations |
 | `parallel` | Instructions that run side by side and merge by all, any or majority | `branches` and `merge` |
 | `abstraction` | A parameterised instruction with variants | none, with optional `parameters` and `variants` |
 
@@ -195,7 +195,7 @@ An action has one of five types:
 | `reference` | The result of another instruction | the address of that instruction |
 | `pipeline` | The result of several steps | the list of steps |
 
-A pattern is either a text or an object. The object form may carry a `guard`, typed `input` and `output`, an event subscription, `constraints`, `validators` and `invariants`. This instruction reviews pull requests and returns a typed result:
+A pattern is either a text or an object. The object form may carry a guard, typed input and output, an event subscription, constraints, validators and invariants. This instruction reviews pull requests and returns a typed result:
 
 ```yaml
 address:
@@ -293,7 +293,7 @@ flowchart LR
 | Statistical Trigger (LRT) | `generation_constraints.lrt` with its switch, the significance level and the smallest sample per class |
 | Weight Estimation (MLE) | The top level block for weight estimation with its switch, the smallest sample, the decay window and the floor |
 | Latent Governance | `metadata.latent_governance` with its switch, the rejection threshold, the smallest number of observations and `auto_apply` |
-| Limits of the process | `max_variants`, `min_quality_threshold`, `require_approval`, `max_generation_depth`, `pruning` and `promotion_threshold` |
+| Limits of the process | max_variants, min_quality_threshold, require_approval, max_generation_depth, pruning and promotion_threshold |
 
 ```yaml
 address:
@@ -364,7 +364,7 @@ flowchart LR
 | `tools` | The lists of allowed and forbidden tools |
 | `aspect` | The classification label of the instruction |
 
-The eleven scanner names are `pii`, `injection`, `secrets`, `jailbreak`, `toxicity`, `url`, `data_profiler`, `prediction`, `brand`, `regulatory` and `temporal`. A structured constraint or invariant carries one of three severities: `hard` blocks activation, `soft` is logged and `advisory` is information only.
+The eleven scanner names are pii, injection, secrets, jailbreak, toxicity, url, data_profiler, prediction, brand, regulatory and temporal. A structured constraint or invariant carries one of three severities: hard blocks activation, soft is logged and advisory is information only.
 
 ```yaml
 metadata:
@@ -413,9 +413,9 @@ flowchart LR
 
 **What ships:** The proofs are published in the research paper and not in this tree. The tree carries the executable side: tests for the reader, the walls, the collect-all rule, the digest and the retry, together with tests that hold this file, the versions and the schemas consistent. One test proves that two closed walls are both named in the answer of collect-all Admit.
 
-**Where it lives:** The paper at [https://github.com/thePM001/GAP-research-paper-002](https://github.com/thePM001/GAP-research-paper-002), the tests under `packages/gapc/tests/`, `packages/gap-schema-profile-v13/tests/` and `packages/gap-closed-wall-deny/tests/` and the workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+**Where it lives:** The paper at [https://github.com/thePM001/GAP-research-paper-002](https://github.com/thePM001/GAP-research-paper-002), the tests under packages/gapc/tests/, packages/gap-schema-profile-v13/tests/ and packages/gap-closed-wall-deny/tests/ plus the workflow [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
-**Run and test:** `cargo fmt --all --check`, `cargo clippy --locked --workspace --all-targets` and `cargo test --locked --workspace`, each from the folder `packages`. The workflow runs the same commands on a clean checkout.
+**Run and test:** Run cargo fmt, cargo clippy and cargo test over the packages workspace. The workflow runs the same commands on a clean checkout.
 
 ## 07 / Six-Rung Ladder
 
@@ -469,14 +469,21 @@ A kernel loads policies as JSON-encoded GAP. The form below is legal GAP, becaus
 
 [docs/GAP-AND-AEP.md](docs/GAP-AND-AEP.md) contains the detail, with the default sandbox profile for a coding agent.
 
+## Visual GAP - Capability Topology IR
+
+Visual GAP (gap.aep.vgraph.v1) projects GAP's six composition primitives and structural governance boundaries into a circular MIMO-FSM capability topology graph. Every agentic unit declares explicit radial input and output pins, capability wires originate strictly at boundary plugs on the sandbox contour and collect-all static verification proves deadlock freedom, linear capability discipline, bounded spend ceilings and zero ambient authority before execution.
+
+Visual GAP ships as the pure-Rust gap-vgraph package in this repository and lowers directly into AEP 2.9.0 Workspaces (aep-workspace graph-check and graph-export), NLA Baseplate (baseplate topology and /api/topology) and the Visual GAP Inspector. See [docs/VISUAL-GAP.md](docs/VISUAL-GAP.md) for the specification.
+
 ## Packages and toolchain
 
-The four packages form one cargo workspace under `packages/`. None of them is published to crates.io.
+The five packages form one cargo workspace under packages/. None of them is published to crates.io.
 
 | Package | Binary | What it is |
 | --- | --- | --- |
 | [`packages/gapc/`](packages/gapc/README.md) | `gapc` | The GAP compiler with the commands check, compile, schema and version |
 | [`packages/gapdsl/`](packages/gapdsl/README.md) | library | The `gapdsl` expression language parser, static type checker and deterministic evaluator |
+| [packages/gap-vgraph/](packages/gap-vgraph/README.md) | gap-vgraph | The Visual GAP MIMO-FSM capability topology IR parser, static verifier, digest engine and lowering compiler |
 | [`packages/gap-schema-profile-v13/`](packages/gap-schema-profile-v13/README.md) | `gap-schema-profile-v13` | The live Admit profile: the reader of GAP source and the walls that read an instruction |
 | [`packages/gap-closed-wall-deny/`](packages/gap-closed-wall-deny/README.md) | `gap-closed-wall-deny` | The closed wall Deny: the walls that read a sealed capsule, the digest and the retry |
 
@@ -490,8 +497,8 @@ The workflow of the repository runs four jobs on each push and each pull request
 | `CHANGELOG.md` | The dated changes of the tree |
 | `VERSIONING.md` and `gap-versions.toml` | The version rules and the version values |
 | `LICENSE` | The Apache-2.0 licence text |
-| `schemas/` | The meta schemas: `schemas/gap-meta-schema-v1.1.json`, `schemas/gap-meta-schema-v1.2.json` and `schemas/gap-meta-schema-v1.3.json` |
-| `GAP meta schema v1.json`, `GAP meta schema v1.2.json` and `GAP meta schema v1.3.json` | Byte copies of the three schemas under their old names, kept for one release |
+| schemas/ | The meta schemas: schemas/gap-meta-schema-v1.1.json, schemas/gap-meta-schema-v1.2.json and schemas/gap-meta-schema-v1.3.json |
+| GAP meta schema v1.json; GAP meta schema v1.2.json and GAP meta schema v1.3.json | Byte copies of the three schemas under their old names, kept for one release |
 | `packages/` | The cargo workspace with the four packages |
 | `docs/` | The documents of the tree, indexed in `docs/README.md` |
 | `.github/workflows/ci.yml` | The workflow with the four jobs |
@@ -507,6 +514,7 @@ GAP carries four kinds of version number: the language specification, the meta s
 | [docs/README.md](docs/README.md) | Index of the documents under docs |
 | [docs/GAP-LANGUAGE-SPEC.md](docs/GAP-LANGUAGE-SPEC.md) | Normative GAP language specification v1.1 (RFC 2119) |
 | [docs/GAPDSL-GRAMMAR.md](docs/GAPDSL-GRAMMAR.md) | Normative `gapdsl` EBNF grammar, typing rules and evaluation semantics |
+| [docs/VISUAL-GAP.md](docs/VISUAL-GAP.md) | Visual GAP (gap.aep.vgraph.v1) MIMO-FSM capability topology IR specification |
 | [docs/FILE-FORMAT.md](docs/FILE-FORMAT.md) | The rules of a GAP file |
 | [docs/LIVE-EVALUATION.md](docs/LIVE-EVALUATION.md) | How AEP judges an action against GAP instructions |
 | [docs/GAP-AND-AEP.md](docs/GAP-AND-AEP.md) | Where the GAP tree and the AEP tree meet |

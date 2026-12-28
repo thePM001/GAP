@@ -2,11 +2,16 @@
 
 This is the public GAP open-source tree. Dated product changes belong here. README teaching and the package folders are not the same set of work and this file does not claim the public tree is fully upgraded.
 
+## 2026-12-28 - Visual GAP capability topology IR crate and specification
+
+- Added the pure-Rust packages/gap-vgraph crate (0.1.0) implementing the Visual GAP MIMO-FSM capability topology IR (gap.aep.vgraph.v1): canonical parser and round-trip emitter, acyclic macro expander, collect-all static verifier (zero ambient authority, linear capability non-cloning and cycle guards, barrier deadlock detection, ancestor spend ceiling compliance, non-forged capability edges, boundary allowlists and taint declassification), deterministic SHA-256 topology digest and gap-vgraph CLI.
+- Published the normative Visual GAP specification at docs/VISUAL-GAP.md and documented Visual GAP across README.md, docs/README.md, docs/GAP-AND-AEP.md, VERSIONING.md and gap-versions.toml with AEP 2.9.0 Workspaces and NLA Baseplate runtime integration.
+
 ## 2026-11-30 - Profile crate 0.3.0 without template methods or rank wall
 
-- Removed the three generated template modules (`ParseGapSource`, `LiveAdmitGapProfile` and `EnabledIsLoadTime`) from `packages/gap-schema-profile-v13`.
+- Removed the three generated template modules (ParseGapSource, LiveAdmitGapProfile and EnabledIsLoadTime) from packages/gap-schema-profile-v13.
 - Removed the obsolete leftover rank wall and its wall id from `packages/gap-schema-profile-v13` (`0.3.0`) and `packages/gapc` (`0.3.0`). Live authorization uses `agent_permission` and the closed v1.3 meta schema rejects undeclared metadata fields.
-- Synced `schemas/gap-meta-schema-v1.3.json`, `GAP meta schema v1.3.json` and `packages/gap-schema-profile-v13/src/schema_v13.body` so live schema descriptions and docs align with the 0.3.0 profile crate.
+- Synced schemas/gap-meta-schema-v1.3.json, GAP meta schema v1.3.json and packages/gap-schema-profile-v13/src/schema_v13.body so live schema descriptions and docs align with the 0.3.0 profile crate.
 
 ## 2026-11-30 - Normative GAP spec, gapdsl parser crate and shipped-only adoption ladder
 
@@ -30,7 +35,7 @@ The root README is rewritten around the seven sections of the GAP page: Six Nati
 
 ## 2026-11-09 - Host extensions in the live schema
 
-- Meta schema v1.3 accepts an optional top-level `extensions` object. Each key names one host and holds an object whose fields that host defines. gapc and live Admit ignore the content. AEP keeps its own policy keys such as `lrp_id`, `ede_repos` and the CAW `subprotocols` block under `extensions.aep`, so its reference policies pass `gapc check` while metadata remains closed.
+- Meta schema v1.3 accepts an optional top-level extensions object. Each key names one host and holds an object whose fields that host defines. gapc and live Admit ignore the content. AEP keeps its own policy keys such as lrp_id, ede_repos and the CAW subprotocols block under extensions.aep, so its reference policies pass gapc check while metadata remains closed.
 - The change adds an optional field, so the schema version remains 1.3 as VERSIONING.md allows. The schema `$id` is unchanged.
 - `gap-schema-profile-v13` is 0.2.1 because its embedded schema body changed. No Admit outcome changed.
 - A gapc test proves that a host object passes, that a host value which is not an object fails and that a host name outside lower case letters, digits and underscores fails.

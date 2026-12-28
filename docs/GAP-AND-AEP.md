@@ -6,8 +6,9 @@ GAP is the instruction language of the Agent Element Protocol. This tree contain
 
 | Subject | Home |
 | --- | --- |
-| Meta schemas, `gapc` and the profile packages | This tree |
+| Meta schemas, gapc, gapdsl, gap-vgraph and the profile packages | This tree |
 | Reference instructions of an AEP runtime | AEP repository, folder `AEP-Components/gap/policies/reference/` |
+| Visual GAP runtime integration and Baseplate topology view | AEP repository, folders AEP-Components/vgraph-ir/, AEP-Workspaces/, AEP-Baseplate/ and AEP-User-Experience/vgraph-inspector/ |
 | Compile of sandbox profiles for AEP runtimes | AEP repository, file `AEP-Components/gap/lib/gap-compile.mjs` |
 | Notes on the file format for AEP policies | AEP repository, file `AEP-Components/gap/FILE-FORMAT.md` |
 | Base Node, docks, kernel pulse and ledger | AEP repository |
@@ -37,7 +38,7 @@ The default profile for a governed coding agent is `caw-coding-agent.gap` at the
 | Subject | Rule of the default profile |
 | --- | --- |
 | `${PROJECT_ROOT}` | Read and write |
-| `${AEP_AGENT_CONFIG_DIR}`, `${HOME}/.config/agent` and `${HOME}/.local/share/agent` | Read only |
+| Agent config and local share paths | Read only |
 | Base policy | `default`, with agent_permission grants and the LLM proxy enabled |
 | Untrusted code | Use the profile `agent-sandbox` |
 | LLM proxy must be off | Use the profile `compiled-runtime` |

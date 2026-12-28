@@ -12,6 +12,7 @@ GAP carries four kinds of version number. This file states what each one means a
 | gap-schema-profile-v13 | 0.3.0 | Live Admit profile crate |
 | gap-closed-wall-deny | 0.1.0 | Closed wall Deny crate |
 | gapdsl | 0.1.0 | GAP expression language parser, type checker and evaluator crate |
+| gap-vgraph | 0.1.0 | Visual GAP MIMO-FSM capability topology IR parser, verifier and lowering crate |
 | gapc | 0.3.0 | GAP compiler crate |
 
 ## Language specification
@@ -25,7 +26,7 @@ GAP carries four kinds of version number. This file states what each one means a
 - The schema named by `live_schema` is the one live Admit and `gapc check` validate against. `packages/gap-schema-profile-v13/src/schema_v13.body` is a byte copy of it and the crate loads it with `include_str!`.
 - A field may be added to the live schema as an optional property. Removing a field, making a field required or tightening a rule needs a new schema version.
 - `schemas/gap-meta-schema-v1.1.json` and `schemas/gap-meta-schema-v1.2.json` are historical schemas for old documents.
-- The old root file names `GAP meta schema v1.json`, `GAP meta schema v1.2.json` and `GAP meta schema v1.3.json` are byte copies of the kebab case files for one release. They are removed in the release after aep 2.9.0.
+- The old root file names GAP meta schema v1.json; GAP meta schema v1.2.json and GAP meta schema v1.3.json are byte copies of the kebab case files for one release. They are removed in the release after aep 2.9.0.
 
 ## Crates
 
