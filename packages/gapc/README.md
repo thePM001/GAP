@@ -15,21 +15,23 @@ gapc is Layer 2 of section 03 in the root README, Write. Check. Admit. It enforc
 - The `gapdsl` syntax check for every structured `pattern.guard` and `pattern.invariants` expression whose `lang` is `gapdsl` or omitted.
 - The read of several instructions from one YAML source. A document without an `address` is skipped and counted.
 - The compile of a source to JSON-encoded GAP. A source that fails the check is not compiled.
+- Visual GAP verification in check for gap.aep.vgraph.v1 topologies via gap-vgraph plus deterministic vgraph-project projection from classic GAP v1.3 compositions into verified Visual GAP topologies.
 - Tests that prove each point above, including that the JSON form and the YAML form of one instruction compile to the same object.
 
 ## Interfaces
 
 | Command | Result |
 | --- | --- |
-| `gapc check <path>...` | Checks each file and every `.gap` file under each folder, in sorted order |
+| gapc check | Checks each file and every .gap file under each folder, including Visual GAP topologies, in sorted order |
 | `gapc compile <file>` | Writes the JSON-encoded GAP to standard output |
 | `gapc compile <file> --out <file>` | Writes the JSON-encoded GAP to a file |
+| gapc vgraph-project | Projects a classic GAP v1.3 instruction composition into a canonical verified Visual GAP topology |
 | `gapc schema` | Prints the meta schema that the check uses |
 | `gapc version` | Prints the versions of gapc, of the profile package and of the meta schema |
 
 The exit status is 0 for a clean run, 1 when a source fails the check and 2 for a usage or file error. A failure is printed to standard error as one line with the file, the number of the document and the message. One source with one instruction compiles to one JSON object and a source with several instructions compiles to a JSON array.
 
-The library exposes the same steps as functions: `Checker::new`, `Checker::check_source`, `Checker::schema_errors`, `read_documents`, `compile_source`, `load_time_wall_problems` and `collect_gap_files`.
+The library exposes the same steps as functions: Checker::new, Checker::check_source, Checker::schema_errors, read_documents, compile_source, project_instruction_to_vgraph, load_time_wall_problems and collect_gap_files.
 
 ## Limits
 

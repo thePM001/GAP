@@ -687,3 +687,64 @@ fn adoption_ladder_names_only_shipped_layers() {
         }
     }
 }
+
+#[test]
+fn visual_gap_examples_docs_and_gapc_projection_are_consistent() {
+    let vgap_doc = read("docs/VISUAL-GAP.md");
+    for stale in ["canvas_x", "canvas_y", "max_cycles", "MixedCycleDeadlock"] {
+        assert!(
+            !vgap_doc.contains(stale),
+            "docs/VISUAL-GAP.md must not contain stale parser token '{stale}'"
+        );
+    }
+    for live in [
+        "leaf_nodelet",
+        "max_iterations",
+        "BarrierDeadlock",
+        "CycleLimitExceeded",
+        "UncappedSpendConsumer",
+        "wasi:http/",
+    ] {
+        assert!(
+            vgap_doc.contains(live),
+            "docs/VISUAL-GAP.md must document live token '{live}'"
+        );
+    }
+
+    let checker = gapc::Checker::new().expect("live schema compiles");
+    let examples_dir = repo().join("packages/gap-vgraph/examples");
+    let mut checked = 0usize;
+    for entry in fs::read_dir(&examples_dir).expect("examples directory exists") {
+        let path = entry.expect("dir entry").path();
+        if path.extension().and_then(|s| s.to_str()) == Some("gap") {
+            let source = fs::read_to_string(&path).expect("read visual gap example");
+            let report = checker.check_source(&source);
+            assert!(
+                report.ok(),
+                "gapc check must accept Visual GAP example {}: {:?}",
+                path.display(),
+                report.problems
+            );
+            checked += 1;
+        }
+    }
+    assert!(
+        checked >= 3,
+        "expected at least 3 runnable Visual GAP examples, found {checked}"
+    );
+
+    let fixture = read("packages/gap-schema-profile-v13/fixtures/governance.gap");
+    let docs = gapc::read_documents(&fixture).expect("governance fixture parses");
+    let inst = docs
+        .into_iter()
+        .find(|d| gapc::is_instruction(&d.value))
+        .expect("governance instruction exists");
+    let projected =
+        gapc::project_instruction_to_vgraph(&inst.value).expect("vgraph projection succeeds");
+    let proj_report = checker.check_source(&projected);
+    assert!(
+        proj_report.ok(),
+        "projected Visual GAP topology must pass gapc check: {:?}",
+        proj_report.problems
+    );
+}

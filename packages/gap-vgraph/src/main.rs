@@ -6,8 +6,7 @@ use std::fs;
 use std::process::ExitCode;
 
 use gap_vgraph::{
-    canonical_topology_digest, emit_topology_gap, parse_topology_gap, verify_topology_collect_all,
-    VERSION, VGRAPH_SCHEMA_ID,
+    emit_topology_gap, parse_topology_gap, verify_topology_collect_all, VERSION, VGRAPH_SCHEMA_ID,
 };
 
 fn usage() {
@@ -36,14 +35,16 @@ fn load_and_verify(path: &str) -> Result<(gap_vgraph::VisualTopology, String), E
             return Err(ExitCode::from(1));
         }
     };
-    if let Err(violations) = verify_topology_collect_all(&topo) {
-        for v in &violations {
-            eprintln!("deny: {v}");
+    let verified = match verify_topology_collect_all(&topo) {
+        Ok(v) => v,
+        Err(violations) => {
+            for v in &violations {
+                eprintln!("deny: {v}");
+            }
+            return Err(ExitCode::from(1));
         }
-        return Err(ExitCode::from(1));
-    }
-    let digest = canonical_topology_digest(&topo);
-    Ok((topo, digest))
+    };
+    Ok((topo, verified.digest))
 }
 
 fn main() -> ExitCode {

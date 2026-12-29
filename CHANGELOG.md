@@ -2,6 +2,13 @@
 
 This is the public GAP open-source tree. Dated product changes belong here. README teaching and the package folders are not the same set of work and this file does not claim the public tree is fully upgraded.
 
+## 2026-12-28 - Visual GAP verifier soundness, examples and gapc integration
+
+- Hardened packages/gap-vgraph static verification and digest integrity across seven soundness boundaries: raw wasi:http/ import refusal, multigraph parallel Stream plus Barrier cycle deadlock rejection (BarrierDeadlock), transitive node-level untrusted and confidential taint declassification, mandatory explicit spend_cap_micro_usd on spend-bounded consumers (UncappedSpendConsumer), transitive linear-capability non-cloning across relay chains, deterministic macro_def body hashing aligned across CLI and verify_topology digests and DENY on miss CycleLimitExceeded refusal above 64 elementary cycles.
+- Aligned compile_to_graph_schedule with AEP 2.9.0 Graph Engine GraphSpec schedules (ordered nodes vector plus loop exit_target and on_bound_exceeded), added three standalone runnable .gap examples under packages/gap-vgraph/examples/ and wired Visual GAP verification plus gapc vgraph-project into packages/gapc.
+- Updated docs/VISUAL-GAP.md, README.md, packages/gap-vgraph/README.md and packages/gapc/README.md with live parser tokens, consistent five-package documentation and standalone Cargo quickstarts verified by packages/gapc/tests/repo_policy.rs.
+- Confirmed full workspace formatting, clippy, secret-hygiene and conformance test suites green across all five crates ahead of the public snapshot release.
+
 ## 2026-12-28 - Visual GAP capability topology IR crate and specification
 
 - Added the pure-Rust packages/gap-vgraph crate (0.1.0) implementing the Visual GAP MIMO-FSM capability topology IR (gap.aep.vgraph.v1): canonical parser and round-trip emitter, acyclic macro expander, collect-all static verifier (zero ambient authority, linear capability non-cloning and cycle guards, barrier deadlock detection, ancestor spend ceiling compliance, non-forged capability edges, boundary allowlists and taint declassification), deterministic SHA-256 topology digest and gap-vgraph CLI.

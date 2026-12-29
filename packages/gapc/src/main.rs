@@ -5,19 +5,23 @@
 //   gapc version                     print the gapc, profile crate and schema versions
 // Exit status: 0 clean, 1 a source failed the check, 2 usage or file error.
 
-use gapc::{collect_gap_files, compile_source, Checker, Problem};
+use gapc::{
+    collect_gap_files, compile_source, is_instruction, project_instruction_to_vgraph,
+    read_documents, Checker, Problem,
+};
 use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str =
-    "usage: gapc check <path>... | gapc compile <file> [--out <file>] | gapc schema | gapc version";
+    "usage: gapc check <path>... | gapc compile <file> [--out <file>] | gapc vgraph-project <file> [--out <file>] | gapc schema | gapc version";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("check") => check(&args[1..]),
         Some("compile") => compile(&args[1..]),
+        Some("vgraph-project") => vgraph_project(&args[1..]),
         Some("schema") if args.len() == 1 => {
             print!("{}", gap_schema_profile_v13::SCHEMA_V13_JSON);
             ExitCode::SUCCESS
@@ -25,6 +29,7 @@ fn main() -> ExitCode {
         Some("version") | Some("--version") if args.len() == 1 => {
             println!("gapc {}", gapc::VERSION);
             println!("gapdsl {}", gapdsl::VERSION);
+            println!("gap-vgraph {}", gap_vgraph::VERSION);
             println!("gap-schema-profile-v13 {}", gap_schema_profile_v13::VERSION);
             println!("gap meta schema {}", gap_schema_profile_v13::PROFILE);
             ExitCode::SUCCESS
@@ -158,6 +163,52 @@ fn compile(args: &[String]) -> ExitCode {
         },
         None => {
             print!("{text}");
+            ExitCode::SUCCESS
+        }
+    }
+}
+
+fn vgraph_project(args: &[String]) -> ExitCode {
+    let (input, out) = match args {
+        [input] => (input, None),
+        [input, flag, out] if flag == "--out" => (input, Some(out)),
+        _ => return usage_error(),
+    };
+    let source = match fs::read_to_string(input) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("gapc: {input}: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let docs = match read_documents(&source) {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("gapc: {input}: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let Some(doc) = docs.into_iter().find(|d| is_instruction(&d.value)) else {
+        eprintln!("gapc: {input}: no GAP v1.3 instruction document found");
+        return ExitCode::from(1);
+    };
+    let projected = match project_instruction_to_vgraph(&doc.value) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("gapc: {input}: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    match out {
+        Some(path) => match fs::write(path, projected) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("gapc: {path}: {e}");
+                ExitCode::from(2)
+            }
+        },
+        None => {
+            print!("{projected}");
             ExitCode::SUCCESS
         }
     }

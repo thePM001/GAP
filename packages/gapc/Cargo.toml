@@ -17,6 +17,7 @@ path = "src/main.rs"
 [dependencies]
 gapdsl = { path = "../gapdsl" }
 gap-schema-profile-v13 = { path = "../gap-schema-profile-v13" }
+gap-vgraph = { path = "../gap-vgraph" }
 jsonschema = { version = "0.61", default-features = false }
 serde_json = "1"
 

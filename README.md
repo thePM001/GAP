@@ -27,7 +27,7 @@ flowchart LR
   M --> W[Walls a runtime judges at Admit]
 ```
 
-This repository contains the language: the normative specification ([docs/GAP-LANGUAGE-SPEC.md](docs/GAP-LANGUAGE-SPEC.md)), the `gapdsl` EBNF grammar ([docs/GAPDSL-GRAMMAR.md](docs/GAPDSL-GRAMMAR.md)), the meta schemas, the compiler `gapc`, the `gapdsl` expression crate and two packages that judge an instruction. The runtime that applies instructions to live actions is the Agent Element Protocol, which the section GAP and AEP describes.
+This repository contains the language: the normative specification ([docs/GAP-LANGUAGE-SPEC.md](docs/GAP-LANGUAGE-SPEC.md)), the gapdsl EBNF grammar ([docs/GAPDSL-GRAMMAR.md](docs/GAPDSL-GRAMMAR.md)), the Visual GAP capability topology specification ([docs/VISUAL-GAP.md](docs/VISUAL-GAP.md)), the meta schemas, the compiler gapc, the gapdsl expression crate, the gap-vgraph Visual GAP crate and two packages that judge an instruction. The runtime that applies instructions to live actions is the Agent Element Protocol, which the section GAP and AEP describes.
 
 ## Anatomy of an instruction
 
@@ -94,10 +94,11 @@ gapc check: 4 files, 4 instructions, 0 failed
 
 | Command | What it does |
 | --- | --- |
-| `gapc check <path>...` | Checks `.gap` files and every `.gap` file under a folder against the live meta schema and the load time walls |
-| `gapc compile <file>` | Writes the JSON-encoded GAP of one source to standard output. With `--out <file>` it writes to a file |
-| `gapc schema` | Prints the meta schema that the check uses |
-| `gapc version` | Prints the versions of gapc, of the profile package and of the meta schema |
+| gapc check | Checks .gap files (both GAP v1.3 instructions and Visual GAP gap.aep.vgraph.v1 topologies) against the live meta schema and static walls |
+| gapc compile | Writes the JSON-encoded GAP of one source to standard output or writes to a file with --out |
+| gapc vgraph-project | Projects a classic GAP v1.3 instruction composition into a canonical verified Visual GAP (gap.aep.vgraph.v1) topology |
+| gapc schema | Prints the meta schema that the check uses |
+| gapc version | Prints the versions of gapc, gapdsl, gap-vgraph, the profile package and the meta schema |
 
 The exit status is 0 for a clean run, 1 when a source fails the check and 2 for a usage or file error. Save the smallest instruction above as a file with the extension `.gap` and run the check on it to see your own first line of output.
 
@@ -271,7 +272,7 @@ Authoring a `.gap` file is itself an instruction write, so the file reaches a ru
 
 **Where it lives:** [`packages/gapc/`](packages/gapc/), [`packages/gapdsl/`](packages/gapdsl/), [`packages/gap-schema-profile-v13/`](packages/gap-schema-profile-v13/) and [`packages/gap-closed-wall-deny/`](packages/gap-closed-wall-deny/).
 
-**Run and test:** `cargo test --locked --workspace` from the folder `packages` runs the tests of the four packages.
+**Run and test:** Running cargo test --locked --workspace from the folder packages executes the tests of all five workspace packages.
 
 ## 04 / Instructions Generate Instructions
 
@@ -404,7 +405,7 @@ Writing and security are always-on stems and they evaluate on every action path.
 ```mermaid
 flowchart LR
   PAPER[Research paper with the proofs] --> CLAIM[Four theorems]
-  CLAIM --> TESTS[Tests of the three packages]
+  CLAIM --> TESTS[Tests of the five workspace packages]
   PUSH[Each push] --> FMT[cargo fmt]
   PUSH --> LINT[cargo clippy]
   PUSH --> TESTS
@@ -471,9 +472,18 @@ A kernel loads policies as JSON-encoded GAP. The form below is legal GAP, becaus
 
 ## Visual GAP - Capability Topology IR
 
-Visual GAP (gap.aep.vgraph.v1) projects GAP's six composition primitives and structural governance boundaries into a circular MIMO-FSM capability topology graph. Every agentic unit declares explicit radial input and output pins, capability wires originate strictly at boundary plugs on the sandbox contour and collect-all static verification proves deadlock freedom, linear capability discipline, bounded spend ceilings and zero ambient authority before execution.
+Visual GAP (gap.aep.vgraph.v1) projects the six native GAP composition primitives and structural governance boundaries into a circular MIMO-FSM capability topology graph. Every unit declares explicit radial input and output pins (pin_in and pin_out) while capability wires originate strictly at boundary grants on boundary_source units. Collect-all static verification proves multigraph deadlock freedom, transitive linear-capability non-cloning, explicit spend caps, transitive taint declassification and zero raw WASI host imports (wasi:filesystem/, wasi:sockets/, wasi:http/ and wasi:cli/environment) before execution.
 
-Visual GAP ships as the pure-Rust gap-vgraph package in this repository and lowers directly into AEP 2.9.0 Workspaces (aep-workspace graph-check and graph-export), NLA Baseplate (baseplate topology and /api/topology) and the Visual GAP Inspector. See [docs/VISUAL-GAP.md](docs/VISUAL-GAP.md) for the specification.
+Visual GAP ships as the standalone pure-Rust gap-vgraph crate under packages/gap-vgraph/ with three runnable examples (audit-pipeline.gap, bounded-stream-loop.gap and macro-declassify-pipeline.gap) and integrates directly into gapc check plus gapc vgraph-project. Build and verify all examples with standard Rust Cargo from the packages directory:
+
+    cd packages
+    cargo build --locked -p gap-vgraph -p gapc
+    target/debug/gap-vgraph check gap-vgraph/examples/audit-pipeline.gap
+    target/debug/gap-vgraph check gap-vgraph/examples/bounded-stream-loop.gap
+    target/debug/gap-vgraph check gap-vgraph/examples/macro-declassify-pipeline.gap
+    target/debug/gapc vgraph-project gap-schema-profile-v13/fixtures/governance.gap
+
+In AEP 2.9.0, Visual GAP lowers directly into Graph Engine (aep-graph-engine run-vgraph), Workspaces (aep-workspace graph-check, graph-export and promote gating), NLA Baseplate (baseplate topology and GET /api/topology) and the offline zero-eval Visual GAP Studio (AEP-User-Experience/vgraph-inspector/index.html). See [docs/VISUAL-GAP.md](docs/VISUAL-GAP.md) for the full specification.
 
 ## Packages and toolchain
 
@@ -499,7 +509,7 @@ The workflow of the repository runs four jobs on each push and each pull request
 | `LICENSE` | The Apache-2.0 licence text |
 | schemas/ | The meta schemas: schemas/gap-meta-schema-v1.1.json, schemas/gap-meta-schema-v1.2.json and schemas/gap-meta-schema-v1.3.json |
 | GAP meta schema v1.json; GAP meta schema v1.2.json and GAP meta schema v1.3.json | Byte copies of the three schemas under their old names, kept for one release |
-| `packages/` | The cargo workspace with the four packages |
+| packages/ | The cargo workspace with the five packages |
 | `docs/` | The documents of the tree, indexed in `docs/README.md` |
 | `.github/workflows/ci.yml` | The workflow with the four jobs |
 

@@ -221,6 +221,7 @@ name = "gapc"
 version = "0.3.0"
 dependencies = [
  "gap-schema-profile-v13",
+ "gap-vgraph",
  "gapdsl",
  "jsonschema",
  "serde_json",

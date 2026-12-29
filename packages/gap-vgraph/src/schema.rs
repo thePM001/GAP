@@ -19,8 +19,12 @@ pub const DEFAULT_MAX_CYCLES: usize = 64;
 pub const MAX_MACRO_EXPANSION_DEPTH: usize = 8;
 
 /// Prohibited raw host WASI interface prefixes inside pure leaf nodelets.
-pub const FORBIDDEN_RAW_WASI_PREFIXES: &[&str] =
-    &["wasi:filesystem/", "wasi:sockets/", "wasi:cli/environment"];
+pub const FORBIDDEN_RAW_WASI_PREFIXES: &[&str] = &[
+    "wasi:filesystem/",
+    "wasi:sockets/",
+    "wasi:http/",
+    "wasi:cli/environment",
+];
 
 /// Deterministic errors produced during parsing, verification or compilation (DENY on miss).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +63,9 @@ pub enum VGraphError {
     UnboundedStreamCycle {
         cycle: String,
     },
+    CycleLimitExceeded {
+        limit: usize,
+    },
     AmbientAuthorityViolation {
         node_id: String,
         authority: String,
@@ -80,6 +87,11 @@ pub enum VGraphError {
     BudgetCeilingExceeded {
         boundary_source: String,
         requested_micro_usd: u64,
+        ceiling_micro_usd: u64,
+    },
+    UncappedSpendConsumer {
+        boundary_source: String,
+        consumer_node: String,
         ceiling_micro_usd: u64,
     },
     ConsumerNotAllowed {
@@ -132,6 +144,10 @@ impl fmt::Display for VGraphError {
                 f,
                 "unbounded Stream cycle detected without max_iterations bound: {cycle}"
             ),
+            Self::CycleLimitExceeded { limit } => write!(
+                f,
+                "cycle enumeration exceeded static verification limit of {limit} elementary cycles"
+            ),
             Self::AmbientAuthorityViolation { node_id, authority } => write!(
                 f,
                 "ambient authority violation on node '{node_id}': required '{authority}' lacks explicit wired boundary capability pin"
@@ -163,6 +179,14 @@ impl fmt::Display for VGraphError {
             } => write!(
                 f,
                 "budget ceiling exceeded for boundary '{boundary_source}': consumer demand {requested_micro_usd} micro-USD exceeds ceiling {ceiling_micro_usd} micro-USD"
+            ),
+            Self::UncappedSpendConsumer {
+                boundary_source,
+                consumer_node,
+                ceiling_micro_usd,
+            } => write!(
+                f,
+                "consumer '{consumer_node}' under spend-capped boundary '{boundary_source}' ({ceiling_micro_usd} micro-USD) must declare explicit spend_cap_micro_usd"
             ),
             Self::ConsumerNotAllowed {
                 boundary_source,
