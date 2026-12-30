@@ -67,3 +67,26 @@ jobs:
           for f in gap-schema-profile-v13/fixtures/*.gap; do
             cargo run --locked -q -p gapc -- compile "$f" > /dev/null
           done
+
+  lean-kernel-verify:
+    name: GAP canonical kernel Lean 4 purity and determinism gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: packages
+      - name: enforce zero-unsafe zero-serde_json purity on gap-canon-kernel
+        run: |
+          grep -Fq '#![forbid(unsafe_code)]' gap-canon-kernel/src/lib.rs
+          if grep -Ev '^[[:space:]]*//' gap-canon-kernel/src/lib.rs | grep -En 'serde_json|HashMap|unsafe[[:space:]]*\{'; then
+            echo "forbidden token found in gap-canon-kernel/src/lib.rs" >&2
+            exit 1
+          fi
+      - name: cargo clippy gap-canon-kernel with warnings denied
+        run: cargo clippy --locked -p gap-canon-kernel --all-targets -- -D warnings
+      - name: cargo test gap-canon-kernel determinism, injectivity and monotonicity
+        run: cargo test --locked -p gap-canon-kernel --all-targets

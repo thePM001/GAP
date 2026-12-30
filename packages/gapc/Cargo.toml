@@ -15,6 +15,7 @@ name = "gapc"
 path = "src/main.rs"
 
 [dependencies]
+gap-canon-kernel = { path = "../gap-canon-kernel" }
 gapdsl = { path = "../gapdsl" }
 gap-schema-profile-v13 = { path = "../gap-schema-profile-v13" }
 gap-vgraph = { path = "../gap-vgraph" }

@@ -194,6 +194,7 @@ fn historical_schemas_keep_covenants_and_scanners_without_rank() {
 #[test]
 fn crate_versions_match_gap_versions() {
     for (key, manifest) in [
+        ("gap-canon-kernel", "packages/gap-canon-kernel/Cargo.toml"),
         (
             "gap-schema-profile-v13",
             "packages/gap-schema-profile-v13/Cargo.toml",
@@ -208,6 +209,7 @@ fn crate_versions_match_gap_versions() {
     ] {
         assert_eq!(cargo_version(manifest), version(key), "{manifest}");
     }
+    assert_eq!(gap_canon_kernel::VERSION, version("gap-canon-kernel"));
     assert_eq!(
         gap_schema_profile_v13::VERSION,
         version("gap-schema-profile-v13")
@@ -380,8 +382,9 @@ const SECTION_LABELS: [&str; 4] = [
 ];
 
 /// Packages with their key in gap-versions.toml. Each carries a README of one shape.
-const PACKAGES: [&str; 5] = [
+const PACKAGES: [&str; 6] = [
     "gapc",
+    "gap-canon-kernel",
     "gapdsl",
     "gap-vgraph",
     "gap-schema-profile-v13",

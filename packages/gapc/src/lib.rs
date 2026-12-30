@@ -4,6 +4,19 @@
 // meta schema v1.3 and the load-time live profile walls, and compiles instructions to
 // JSON-encoded GAP.
 
+pub mod canon;
+
+pub use canon::{
+    canonicalize_json_value, encode_instruction_canonical, lower_instruction_to_ast,
+    lower_vgraph_to_canonical,
+};
+pub use gap_canon_kernel::{
+    ast_equiv, canonical_vgraph_digest_hex, canonicalize_ast, canonicalize_vgraph_topology,
+    compose_policies, decode_canonical, encode_canonical, encode_vgraph_canonical_lines,
+    policy_allows, sha256_bytes, sha256_hex, ActionKind, AgentPermission, CodecError,
+    CompositionKind, GapPolicyAst, PolicyAttr, PolicyRequest, Stability, VGraphBoundarySummary,
+    VGraphCanonicalTopology, VGraphEdgeSummary, VGraphNodeSummary, MAX_WEIGHT_MICROS,
+};
 use gap_schema_profile_v13::{compile_guard_wall, read_gap_documents, AdmitWall, SCHEMA_V13_JSON};
 use serde_json::Value;
 use std::fs;
@@ -13,14 +26,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Return true when a `.gap` source declares Visual GAP (`schema_id: gap.aep.vgraph.v1`).
 pub fn is_visual_gap_source(source: &str) -> bool {
-    let trimmed = source.trim_start();
-    if trimmed.starts_with('{') || trimmed.starts_with('[') {
-        return false;
-    }
-    trimmed
-        .lines()
-        .take(16)
-        .any(|line| line.trim() == format!("schema_id: {}", gap_vgraph::VGRAPH_SCHEMA_ID))
+    gap_canon_kernel::is_visual_gap_header(source, gap_vgraph::VGRAPH_SCHEMA_ID)
 }
 
 fn check_visual_gap_source(source: &str) -> SourceReport {
@@ -37,6 +43,8 @@ fn check_visual_gap_source(source: &str) -> SourceReport {
     };
     match gap_vgraph::verify_topology_collect_all(&topo) {
         Ok(verified) => {
+            let lowered = lower_vgraph_to_canonical(&verified.topology);
+            let _digest = canonical_vgraph_digest_hex(&lowered);
             report
                 .instructions
                 .push(format!("vgraph:{}", verified.topology.header.topology_id));
@@ -54,20 +62,7 @@ fn check_visual_gap_source(source: &str) -> SourceReport {
 }
 
 fn sanitize_vgraph_id(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    for ch in raw.chars() {
-        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
-            out.push(ch.to_ascii_lowercase());
-        } else {
-            out.push('_');
-        }
-    }
-    let trimmed = out.trim_matches('_').to_string();
-    if trimmed.is_empty() {
-        "unit".to_string()
-    } else {
-        trimmed
-    }
+    gap_canon_kernel::sanitize_vgraph_identifier(raw)
 }
 
 /// Deterministically project a classic GAP v1.3 instruction (`atomic`, `sequence`, `conditional`,
@@ -363,22 +358,13 @@ impl Checker {
 
     /// Schema errors of one instruction as path and message lines. Empty means valid.
     pub fn schema_errors(&self, instruction: &Value) -> Vec<String> {
-        let mut out: Vec<String> = self
-            .validator
-            .iter_errors(instruction)
-            .map(|e| {
-                let path = e.instance_path().to_string();
-                let at = if path.is_empty() {
-                    String::from("/")
-                } else {
-                    path
-                };
-                format!("schema {at}: {e}")
-            })
-            .collect();
-        out.sort();
-        out.dedup();
-        out
+        let mut raw_errors = Vec::new();
+        for err in self.validator.iter_errors(instruction) {
+            let loc = err.instance_path().to_string();
+            let ptr = if loc.is_empty() { "/" } else { loc.as_str() };
+            raw_errors.push(format!("schema {ptr}: {err}"));
+        }
+        gap_canon_kernel::sort_dedup_by(&raw_errors, |a, b| gap_canon_kernel::cmp_utf8_bytes(a, b))
     }
 
     /// Check one `.gap` source text (classic GAP v1.3 YAML/JSON or Visual GAP `gap.aep.vgraph.v1`).
@@ -386,39 +372,36 @@ impl Checker {
         if is_visual_gap_source(source) {
             return check_visual_gap_source(source);
         }
-        let mut report = SourceReport::default();
         let docs = match read_documents(source) {
             Ok(d) => d,
-            Err(e) => {
-                report.problems.push(Problem {
-                    document: None,
-                    message: e,
-                });
-                return report;
+            Err(message) => {
+                return SourceReport {
+                    instructions: Vec::new(),
+                    skipped: 0,
+                    problems: vec![Problem {
+                        document: None,
+                        message,
+                    }],
+                };
             }
         };
-        let mut instruction_count = 0usize;
-        for doc in &docs {
+        let mut report = SourceReport::default();
+        for doc in docs {
             if !is_instruction(&doc.value) {
                 report.skipped += 1;
                 continue;
             }
-            instruction_count += 1;
             report.instructions.push(address_of(&doc.value));
-            for message in self.schema_errors(&doc.value) {
-                report.problems.push(Problem {
-                    document: Some(doc.index),
-                    message,
-                });
-            }
-            for message in load_time_wall_problems(&doc.value) {
+            let mut diags = self.schema_errors(&doc.value);
+            diags.extend(load_time_wall_problems(&doc.value));
+            for message in diags {
                 report.problems.push(Problem {
                     document: Some(doc.index),
                     message,
                 });
             }
         }
-        if instruction_count == 0 {
+        if report.instructions.is_empty() {
             report.problems.push(Problem {
                 document: None,
                 message: String::from(
@@ -433,88 +416,120 @@ impl Checker {
 /// Read a .gap source into its documents with the live kernel reader.
 /// JSON-encoded GAP is one document. YAML GAP source may hold several documents.
 pub fn read_documents(source: &str) -> Result<Vec<Document>, String> {
-    let mut values = Vec::new();
-    let mut err = String::new();
-    read_gap_documents(source, &mut values, &mut err);
-    if !err.is_empty() {
-        return Err(err);
+    let mut parsed_docs = Vec::new();
+    let mut err_buf = String::new();
+    read_gap_documents(source, &mut parsed_docs, &mut err_buf);
+    if !err_buf.is_empty() {
+        return Err(err_buf);
     }
-    Ok(values
-        .into_iter()
-        .enumerate()
-        .map(|(index, value)| Document { index, value })
-        .collect())
+    let mut docs = Vec::with_capacity(parsed_docs.len());
+    for (index, raw_val) in parsed_docs.into_iter().enumerate() {
+        docs.push(Document {
+            index,
+            value: canonicalize_json_value(&raw_val),
+        });
+    }
+    Ok(docs)
+}
+
+fn instruction_address_parts(v: &Value) -> Option<(&str, &str)> {
+    let addr = v.get("address")?.as_object()?;
+    let domain = addr.get("domain")?.as_str()?;
+    let id = addr.get("id")?.as_str()?;
+    if domain.is_empty() || id.is_empty() {
+        return None;
+    }
+    Some((domain, id))
 }
 
 /// An instruction document carries an address object with a domain and an id.
 pub fn is_instruction(v: &Value) -> bool {
-    let address = v.get("address");
-    let domain = address
-        .and_then(|a| a.get("domain"))
-        .and_then(Value::as_str);
-    let id = address.and_then(|a| a.get("id")).and_then(Value::as_str);
-    matches!((domain, id), (Some(d), Some(i)) if !d.is_empty() && !i.is_empty())
+    matches!(instruction_address_parts(v), Some((d, i)) if !d.is_empty() && !i.is_empty())
 }
 
 /// domain/id of an instruction.
 pub fn address_of(v: &Value) -> String {
-    let domain = v["address"]["domain"].as_str().unwrap_or("");
-    let id = v["address"]["id"].as_str().unwrap_or("");
-    format!("{domain}/{id}")
+    match instruction_address_parts(v) {
+        Some((domain, id)) => format!("{domain}/{id}"),
+        None => {
+            let domain = v["address"]["domain"].as_str().unwrap_or("");
+            let id = v["address"]["id"].as_str().unwrap_or("");
+            format!("{domain}/{id}")
+        }
+    }
 }
 
 /// Walls that close on the document alone. A structured pattern.guard without expr
 /// closes on every request, so the instruction can never Admit.
 /// The agent permission and wrap walls depend on the request and are judged at Admit.
 pub fn load_time_wall_problems(doc: &Value) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut guard = AdmitWall::open("");
-    compile_guard_wall(doc, &mut guard);
-    if guard.closed {
-        out.push(format!("wall {} closed: {}", guard.id, guard.reason));
+    let mut problems = Vec::new();
+    let mut wall = AdmitWall::open("");
+    compile_guard_wall(doc, &mut wall);
+    if wall.closed {
+        problems.push(format!("wall {} closed: {}", wall.id, wall.reason));
     }
-    out.extend(gapdsl_expression_problems(doc));
-    out
+    for diag in gapdsl_expression_problems(doc) {
+        problems.push(diag);
+    }
+    problems
 }
 
 /// Validate structured `gapdsl` expressions in `pattern.guard` and `pattern.invariants`.
 /// A `ConstraintExpression` whose `lang` is absent or `"gapdsl"` must parse under `gapdsl::parse`.
 pub fn gapdsl_expression_problems(doc: &Value) -> Vec<String> {
-    let mut out = Vec::new();
-    let Some(pattern) = doc.get("pattern").and_then(Value::as_object) else {
-        return out;
+    let mut diags = Vec::new();
+    let Some(pat) = doc.get("pattern").and_then(Value::as_object) else {
+        return diags;
     };
-    if let Some(guard) = pattern.get("guard").and_then(Value::as_object) {
-        check_constraint_gapdsl("pattern.guard", guard, &mut out);
+    let mut targets: Vec<(String, &serde_json::Map<String, Value>)> = Vec::new();
+    if let Some(guard) = pat.get("guard").and_then(Value::as_object) {
+        targets.push((String::from("pattern.guard"), guard));
     }
-    if let Some(invariants) = pattern.get("invariants").and_then(Value::as_array) {
-        for (i, item) in invariants.iter().enumerate() {
+    if let Some(invs) = pat.get("invariants").and_then(Value::as_array) {
+        for (idx, item) in invs.iter().enumerate() {
             if let Some(obj) = item.as_object() {
-                check_constraint_gapdsl(&format!("pattern.invariants[{i}]"), obj, &mut out);
+                targets.push((format!("pattern.invariants[{idx}]"), obj));
             }
         }
     }
-    out
+    for (path, obj) in targets {
+        let lang = obj.get("lang").and_then(Value::as_str).unwrap_or("gapdsl");
+        if lang != "gapdsl" {
+            continue;
+        }
+        if let Some(expr) = obj.get("expr").and_then(Value::as_str) {
+            if let Err(err) = gapdsl::parse(expr) {
+                diags.push(format!("gapdsl {path}: {err}"));
+            }
+        }
+    }
+    diags
 }
 
-fn check_constraint_gapdsl(
-    path: &str,
-    obj: &serde_json::Map<String, Value>,
-    out: &mut Vec<String>,
-) {
-    let lang = obj.get("lang").and_then(Value::as_str).unwrap_or("gapdsl");
-    if lang != "gapdsl" {
-        return;
+/// Compile a `.gap` source through `gap-canon-kernel` into deterministic byte-pinned
+/// canonical policy payloads.
+pub fn compile_source_canonical(
+    checker: &Checker,
+    source: &str,
+) -> Result<Vec<Vec<u8>>, Vec<Problem>> {
+    let instructions = compile_source(checker, source)?;
+    let mut encoded = Vec::with_capacity(instructions.len());
+    for (idx, doc) in instructions.iter().enumerate() {
+        let bytes = encode_instruction_canonical(doc).map_err(|message| {
+            vec![Problem {
+                document: Some(idx),
+                message,
+            }]
+        })?;
+        encoded.push(bytes);
     }
-    let Some(expr) = obj.get("expr").and_then(Value::as_str) else {
-        return;
-    };
-    if let Err(err) = gapdsl::parse(expr) {
-        out.push(format!("gapdsl {path}: {err}"));
-    }
+    Ok(encoded)
 }
 
 /// Compile a .gap source to its JSON-encoded GAP instructions. Fails when the check fails.
+/// Every validated instruction is lowered and round-trip verified through `gap-canon-kernel`
+/// and emitted with canonical UTF-8 sorted object keys.
 pub fn compile_source(checker: &Checker, source: &str) -> Result<Vec<Value>, Vec<Problem>> {
     let report = checker.check_source(source);
     if !report.ok() {
@@ -526,11 +541,20 @@ pub fn compile_source(checker: &Checker, source: &str) -> Result<Vec<Value>, Vec
             message: e,
         }]
     })?;
-    Ok(docs
-        .into_iter()
-        .filter(|d| is_instruction(&d.value))
-        .map(|d| d.value)
-        .collect())
+    let mut out = Vec::new();
+    for d in docs {
+        if !is_instruction(&d.value) {
+            continue;
+        }
+        encode_instruction_canonical(&d.value).map_err(|message| {
+            vec![Problem {
+                document: Some(d.index),
+                message: format!("gap-canon-kernel lowering failed: {message}"),
+            }]
+        })?;
+        out.push(canonicalize_json_value(&d.value));
+    }
+    Ok(out)
 }
 
 /// Every .gap file under the given paths. Directories are walked in sorted order.

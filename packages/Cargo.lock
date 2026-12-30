@@ -195,6 +195,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "gap-canon-kernel"
+version = "0.1.0"
+
+[[package]]
 name = "gap-closed-wall-deny"
 version = "0.1.0"
 dependencies = [
@@ -220,6 +224,7 @@ dependencies = [
 name = "gapc"
 version = "0.3.0"
 dependencies = [
+ "gap-canon-kernel",
  "gap-schema-profile-v13",
  "gap-vgraph",
  "gapdsl",
