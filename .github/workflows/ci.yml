@@ -68,6 +68,7 @@ jobs:
             cargo run --locked -q -p gapc -- compile "$f" > /dev/null
           done
 
+  # Unconditional strict Lean 4 v4.38.0-rc2 CI verification with zero warn fallback.
   lean-kernel-verify:
     name: GAP canonical kernel Lean 4 purity and determinism gate
     runs-on: ubuntu-latest
@@ -79,6 +80,17 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: packages
+      - name: install SHA-256 pinned Lean 4 v4.38.0-rc2
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends zstd
+          sudo mkdir -p /opt/aep-lean/lean
+          curl -fsSL https://github.com/leanprover/lean4/releases/download/v4.38.0-rc2/lean-4.38.0-rc2-linux.tar.zst -o "$RUNNER_TEMP/lean-4.38.0-rc2-linux.tar.zst"
+          echo "b812fbdacc61221f732a61f451e5a67a334e271a634272d4fca2f537a2e4f84a  $RUNNER_TEMP/lean-4.38.0-rc2-linux.tar.zst" | sha256sum --check --strict
+          sudo tar --use-compress-program=zstd -xf "$RUNNER_TEMP/lean-4.38.0-rc2-linux.tar.zst" -C /opt/aep-lean/lean --strip-components=1
+          rm -f "$RUNNER_TEMP/lean-4.38.0-rc2-linux.tar.zst"
+          echo "/opt/aep-lean/lean/bin" >> "$GITHUB_PATH"
+          /opt/aep-lean/lean/bin/lean --version
+          /opt/aep-lean/lean/bin/lake --version
       - name: enforce zero-unsafe zero-serde_json purity on gap-canon-kernel
         run: |
           grep -Fq '#![forbid(unsafe_code)]' gap-canon-kernel/src/lib.rs
@@ -90,3 +102,11 @@ jobs:
         run: cargo clippy --locked -p gap-canon-kernel --all-targets -- -D warnings
       - name: cargo test gap-canon-kernel determinism, injectivity and monotonicity
         run: cargo test --locked -p gap-canon-kernel --all-targets
+      - name: strict pinned Lean 4 check on any repository Lean sources
+        working-directory: .
+        run: |
+          lean --version | grep -Fq "4.38.0-rc2"
+          shopt -s nullglob
+          for lf in *.lean packages/gap-canon-kernel/*.lean packages/gap-canon-kernel/lean/*.lean; do
+            lean "$lf"
+          done
